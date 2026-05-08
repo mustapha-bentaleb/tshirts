@@ -1,8 +1,21 @@
-import React, { useMemo, useEffect, useState } from "react";
+import React, { Suspense, useMemo, useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { createPatternTexture } from "./patterns";
+
+function toAbsoluteUrl(path) {
+  if (typeof path !== 'string' || !path.length) return path;
+  if (/^https?:\/\//i.test(path)) return path;
+  if (typeof window === 'undefined' || !window.location?.origin) return path;
+  if (path.startsWith('/')) return `${window.location.origin}${path}`;
+  return path;
+}
+
+const GLB_URL =
+  typeof window !== 'undefined' && window.location?.origin
+    ? `${window.location.origin}/football_jersey_style_design.glb`
+    : "/football_jersey_style_design.glb";
 
 function Jersey(props) {
   const {
@@ -23,7 +36,11 @@ function Jersey(props) {
     logoPosition,
   } = props;
 
-  const { nodes } = useGLTF("/football_jersey_style_design.glb");
+  const { nodes } = useGLTF(GLB_URL);
+
+  useEffect(() => {
+    console.log('[Jersey] GLB loaded', GLB_URL);
+  }, []);
 
   const [loadKey, setLoadKey] = useState(0);
 
@@ -32,10 +49,7 @@ function Jersey(props) {
     let loaded = 0;
     let cancelled = false;
 
-    const images = [
-      `/logos/${brand}.png`,
-      logo,
-    ];
+    const images = [toAbsoluteUrl(`/logos/${brand}.png`), toAbsoluteUrl(logo)];
 
     images.forEach((src) => {
       const img = new Image();
@@ -49,7 +63,10 @@ function Jersey(props) {
       };
 
       img.onload = done;
-      img.onerror = done;
+      img.onerror = () => {
+        console.log('[Jersey] image failed', src);
+        done();
+      };
     });
 
     return () => {
@@ -59,6 +76,25 @@ function Jersey(props) {
 
   // 🎨 texture generator
   const texture = useMemo(() => {
+    console.log('[Jersey] texture build', {
+      pattern,
+      mainColor,
+      secondColor,
+      collarColor,
+      insideColor,
+      number,
+      name,
+      name_number_color,
+      textFont,
+      sponsor,
+      sponsorColor,
+      sponsorFont,
+      brand,
+      logo,
+      logoPosition,
+      loadKey,
+    });
+
     const canvas = createPatternTexture(
       pattern,
       mainColor,
@@ -74,7 +110,7 @@ function Jersey(props) {
         sponsorFont,
         brand,
         collarColor,
-        logo,
+        logo: toAbsoluteUrl(logo),
         logoPosition,
       }
     );
@@ -136,15 +172,30 @@ function Jersey(props) {
   );
 }
 
-useGLTF.preload("/football_jersey_style_design.glb");
+useGLTF.preload(GLB_URL);
 
 export default function Model({
-  backgroundColor = "#000000",
+  backgroundColor = "#ffffff",
   ...props
 }) {
   return (
     <div style={{ width: "100%", height: "100%", margin: 0 }}>
-      <Canvas camera={{ position: [0, 0, -10], fov: 45 }}>
+      <Canvas
+        camera={{ position: [0, 0, -10], fov: 34 }}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        onCreated={({ gl }) => {
+          try {
+            const ctx = gl.getContext();
+            console.log('[Canvas] mounted', {
+              webglVersion: ctx?.constructor?.name,
+              vendor: gl.getParameter(gl.VENDOR),
+              renderer: gl.getParameter(gl.RENDERER),
+            });
+          } catch (e) {
+            console.log('[Canvas] mounted (no webgl details)', e);
+          }
+        }}
+      >
         <color attach="background" args={[backgroundColor]} />
 
         <ambientLight intensity={1} />
@@ -157,7 +208,9 @@ export default function Model({
           maxPolarAngle={Math.PI / 2.5}
         />
 
-        <Jersey {...props} />
+        <Suspense fallback={null}>
+          <Jersey {...props} />
+        </Suspense>
       </Canvas>
     </div>
   );

@@ -39,7 +39,7 @@ const Messages = () => {
   const mediaUrl = (path) => {
     if (!path) return '';
     if (/^https?:\/\//i.test(path)) return path;
-    const base = backendOrigin || 'http://localhost:8080';
+    const base = backendOrigin || 'http://192.168.11.114:8080';
     return `${base}${path}`;
   };
 

@@ -11,10 +11,26 @@ export default function CardTShirt({
   showLike = false,
   onTshirtUpdate,
   variant = 'profile',
+  embedded = false,
+  currentUser = null,
+  onLike,
+  onComment,
+  onOffer,
+  onOpen,
 }) {
-  const { user } = useAuth();
+  const auth = useAuth();
+  const user = auth?.user;
   const navigate = useNavigate();
   const dashboard = variant === 'dashboard';
+
+  const modelProps = {
+    ...tshirt,
+    name_number_color:
+      tshirt?.name_number_color ??
+      tshirt?.nameNumberColor ??
+      tshirt?.nameNumberColour ??
+      tshirt?.nameNumbercolor,
+  };
 
   const [liked, setLiked] = useState(Boolean(tshirt.likedByCurrentUser));
   const [likes, setLikes] = useState(tshirt.likesCount ?? 0);
@@ -50,10 +66,11 @@ export default function CardTShirt({
   }, []);
 
   const owner = tshirt.owner;
+  const effectiveUser = embedded ? currentUser : user;
   const isOwn =
     owner &&
-    user &&
-    (owner.id === user.id || owner.username === user.username);
+    effectiveUser &&
+    (owner.id === effectiveUser.id || owner.username === effectiveUser.username);
 
   const loadComments = useCallback(async () => {
     setLoadingComments(true);
@@ -93,6 +110,10 @@ export default function CardTShirt({
   }, [offerOpen, user]);
 
   const toggleLike = async () => {
+    if (embedded) {
+      onLike?.(tshirt.id);
+      return;
+    }
     if (!showLike || busy || !dashboard) return;
     setBusy(true);
     try {
@@ -181,6 +202,11 @@ export default function CardTShirt({
   };
 
   const openPrivateChat = async () => {
+    if (embedded) {
+      onOpen?.(tshirt.id);
+      setMenuOpen(false);
+      return;
+    }
     if (!owner?.id) {
       toast.error('لا يمكن تحديد صاحب القميص');
       return;
@@ -196,6 +222,11 @@ export default function CardTShirt({
   };
 
   const openOfferFromMenu = () => {
+    if (embedded) {
+      onOffer?.(tshirt.id);
+      setMenuOpen(false);
+      return;
+    }
     setMenuOpen(false);
     setOfferOpen(true);
   };
@@ -205,8 +236,20 @@ export default function CardTShirt({
       className="flex flex-col rounded-xl overflow-hidden bg-[#111] shadow-lg"
       style={{ width: 350, minHeight: 280 }}
     >
-      <div className="relative flex-1 min-h-[240px]">
-        <Model {...tshirt} />
+      <div
+        className="relative flex-1 min-h-[240px]"
+        onClick={embedded ? () => onOpen?.(tshirt.id) : undefined}
+        role={embedded ? 'button' : undefined}
+        tabIndex={embedded ? 0 : undefined}
+        onKeyDown={
+          embedded
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') onOpen?.(tshirt.id);
+              }
+            : undefined
+        }
+      >
+        <Model {...modelProps} />
       </div>
 
       {dashboard && owner && (
@@ -256,7 +299,7 @@ export default function CardTShirt({
             )}
             <button
               type="button"
-              onClick={() => setCommentOpen(true)}
+              onClick={embedded ? () => onComment?.(tshirt.id) : () => setCommentOpen(true)}
               className="rounded-full px-2.5 py-1.5 text-xs font-medium bg-white/10 text-gray-200 hover:bg-white/20"
             >
               تعليق

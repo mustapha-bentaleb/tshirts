@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
@@ -14,6 +14,7 @@ import TshirtG from './pages/TshirtG';
 import Messages from './pages/Messages';
 import Offers from './pages/Offers';
 import PrintOnDemand from './pages/PrintOnDemand';
+import MobileRenderTshirt from './pages/MobileRenderTshirt';
 
 
 // 🔐 Private Route (user connecté فقط)
@@ -42,6 +43,18 @@ const PublicRoute = ({ children }) => {
 
 
 function AppContent() {
+  const location = useLocation();
+  const isMobileRenderer = location.pathname.startsWith('/mobile-render/');
+
+  if (isMobileRenderer) {
+    return (
+      <Routes>
+        <Route path="/mobile-render/tshirt" element={<MobileRenderTshirt />} />
+        <Route path="*" element={<Navigate to="/mobile-render/tshirt" replace />} />
+      </Routes>
+    );
+  }
+
   return (
     <div className="app-shell">
 
@@ -148,35 +161,40 @@ function AppContent() {
 
 
 function App() {
+  const path =
+    typeof window !== 'undefined' && typeof window.location?.pathname === 'string'
+      ? window.location.pathname
+      : '';
+  const isMobileRenderer = path.startsWith('/mobile-render/');
+
   return (
     <Router>
-      <AuthProvider>
-        <Toaster
-          position="top-center"
-          gutter={12}
-          containerStyle={{ direction: 'ltr' }}
-          toastOptions={{
-            duration: 3800,
-            style: {
-              background: '#1f2937',
-              color: '#f9fafb',
-              padding: '14px 18px',
-              fontSize: '0.925rem',
-              maxWidth: 'min(420px, 92vw)',
-              borderRadius: '14px',
-            },
-            success: {
-              duration: 3500,
-              iconTheme: { primary: '#22c55e', secondary: '#fff' },
-            },
-            error: {
-              duration: 5000,
-              iconTheme: { primary: '#ef4444', secondary: '#fff' },
-            },
-          }}
-        />
+      {isMobileRenderer ? (
         <AppContent />
-      </AuthProvider>
+      ) : (
+        <AuthProvider>
+          <Toaster
+            position="top-center"
+            gutter={12}
+            containerStyle={{ direction: 'ltr' }}
+            toastOptions={{
+              duration: 3800,
+              style: {
+                background: '#1f2937',
+                color: '#f9fafb',
+                padding: '14px 18px',
+                fontSize: '0.925rem',
+                maxWidth: 'min(420px, 92vw)',
+                borderRadius: '14px',
+              },
+              success: {
+                duration: 3500,
+              },
+            }}
+          />
+          <AppContent />
+        </AuthProvider>
+      )}
     </Router>
   );
 }
