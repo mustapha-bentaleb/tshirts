@@ -175,7 +175,7 @@ function Jersey(props) {
 useGLTF.preload(GLB_URL);
 
 export default function Model({
-  backgroundColor = "#ffffff",
+  backgroundColor = "#fffdfd",
   ...props
 }) {
   return (
@@ -197,9 +197,27 @@ export default function Model({
         }}
       >
         <color attach="background" args={[backgroundColor]} />
+{/* Lumière globale douce */}
+<ambientLight intensity={2.5} />
 
-        <ambientLight intensity={1} />
-        <directionalLight position={[2, 2, 2]} intensity={1} />
+{/* Lumière avant */}
+<directionalLight
+  position={[5, 5, 5]}
+  intensity={0}
+  castShadow={false}
+/>
+
+{/* Lumière arrière */}
+<directionalLight
+  position={[-5, 5, -5]}
+  intensity={1}
+  castShadow={false}
+/>
+
+{/* Lumière dessous */}
+<hemisphereLight
+  args={["#ffffff", "#ffffff",0]}
+/>
 
         <OrbitControls
           enableZoom={false}

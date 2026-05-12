@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Service
 public class WalletService {
@@ -22,27 +21,35 @@ public class WalletService {
     private UserRepository userRepository;
 
     @Transactional
-    public User redeemCode(String username, String rawCode) {
+    public User redeemCode(String username, String rawCode, BigDecimal amount) {
         if (rawCode == null || rawCode.isBlank()) {
             throw new IllegalArgumentException("Code required");
         }
         String code = rawCode.trim();
-        if (code.length() != 4 || !code.chars().allMatch(Character::isDigit)) {
-            throw new IllegalArgumentException("Code must be 4 digits");
+        if (code.length() != 6 || !code.chars().allMatch(Character::isDigit)) {
+            throw new IllegalArgumentException("Code must be 6 digits");
         }
 
-        RedeemCode rc = redeemCodeRepository.findByCodeAndUsedFalse(code)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid or already used code"));
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Amount must be greater than 0");
+        }
+
+        RedeemCode rc = redeemCodeRepository.findByCode(code)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid code"));
+
+        if (rc.getBalance().compareTo(amount) < 0) {
+            throw new IllegalArgumentException("Insufficient balance on card");
+        }
 
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new EntityNotFoundException("User not found"));
 
-        BigDecimal amt = rc.getAmount();
-        user.setBalance(user.getBalance().add(amt));
-        rc.setUsed(true);
-        rc.setUsedBy(user);
-        rc.setUsedAt(LocalDateTime.now());
+        // Subtract from card balance
+        rc.setBalance(rc.getBalance().subtract(amount));
         redeemCodeRepository.save(rc);
+
+        // Add to user balance
+        user.setBalance(user.getBalance().add(amount));
         return userRepository.save(user);
     }
 }

@@ -1,0 +1,20 @@
+export type TShirt = {
+  id: number;
+  clubName: string;
+  price: number;
+  mainColor: string;
+  secondColor: string;
+  collarColor: string;
+  insideColor: string;
+  pattern: string;
+  number: string;
+  name: string;
+  name_number_color: string;
+  textFont: string;
+  sponsor: string;
+  sponsorColor: string;
+  sponsorFont: string;
+  brand: string;
+  logo: string;
+  logoPosition: 'center' | 'side';
+};

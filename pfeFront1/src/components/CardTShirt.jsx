@@ -17,6 +17,7 @@ export default function CardTShirt({
   onComment,
   onOffer,
   onOpen,
+  showLikeCountInButton = true,
 }) {
   const auth = useAuth();
   const user = auth?.user;
@@ -233,7 +234,7 @@ export default function CardTShirt({
 
   return (
     <div
-      className="flex flex-col rounded-xl overflow-hidden bg-[#111] shadow-lg"
+      className="flex flex-col rounded-xl overflow-hidden bg-[#111] shadow-lg border-2 border-amber-400"
       style={{ width: 350, minHeight: 280 }}
     >
       <div
@@ -275,34 +276,33 @@ export default function CardTShirt({
           )}
           <p className="text-sm text-gray-300 truncate">
             {tshirt.name || tshirt.number || 'T-Shirt'}
-            {likes > 0 && (
-              <span className="text-gray-500 ml-1">· {likes} إعجاب</span>
-            )}
           </p>
         </div>
 
         {dashboard && (
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {showLike && (
               <button
                 type="button"
                 onClick={toggleLike}
                 disabled={busy}
-                className={`rounded-full px-2.5 py-1.5 text-xs font-medium ${
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
                   liked
-                    ? 'bg-rose-600 text-white'
+                    ? 'bg-rose-600 text-white hover:bg-rose-700'
                     : 'bg-white/10 text-gray-200 hover:bg-white/20'
                 } disabled:opacity-50`}
               >
-                {liked ? '♥' : '♡'}
+                <span>{liked ? '♥' : '♡'}</span>
+                {showLikeCountInButton && likes > 0 && <span className="text-xs">{likes}</span>}
               </button>
             )}
             <button
               type="button"
               onClick={embedded ? () => onComment?.(tshirt.id) : () => setCommentOpen(true)}
-              className="rounded-full px-2.5 py-1.5 text-xs font-medium bg-white/10 text-gray-200 hover:bg-white/20"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium bg-white/10 text-gray-200 hover:bg-white/20 transition-all"
             >
-              تعليق
+              <span>💬</span>
+              <span>تعليق</span>
             </button>
             {!isOwn && (
               <div className="relative" ref={menuRef}>
@@ -312,7 +312,7 @@ export default function CardTShirt({
                     e.stopPropagation();
                     setMenuOpen((o) => !o);
                   }}
-                  className="rounded-full px-2.5 py-1.5 text-xs font-medium bg-white/10 text-gray-200 hover:bg-white/20"
+                  className="rounded-full px-3 py-1.5 text-xs font-medium bg-white/10 text-gray-200 hover:bg-white/20 transition-all"
                   aria-label="المزيد"
                 >
                   ···

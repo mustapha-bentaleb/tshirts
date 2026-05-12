@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface RedeemCodeRepository extends JpaRepository<RedeemCode, Long> {
 
-    Optional<RedeemCode> findByCodeAndUsedFalse(String code);
+    Optional<RedeemCode> findByCode(String code);
 }

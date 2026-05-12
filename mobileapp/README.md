@@ -26,4 +26,4 @@ npm run start
 
 Configured by `EXPO_PUBLIC_API_BASE_URL`.
 
-- API: `http://192.168.11.114:8080/api`
+- API: `http://localhost:8080/api`

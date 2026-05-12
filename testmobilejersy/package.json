@@ -1,0 +1,35 @@
+{
+  "name": "testmobilejersy",
+  "version": "1.0.0",
+  "main": "expo/AppEntry.js",
+  "private": true,
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~6.1.2",
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.6.1",
+    "expo": "^54.0.34",
+    "expo-asset": "~12.0.9",
+    "expo-file-system": "~19.0.14",
+    "expo-gl": "~16.0.10",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-canvas": "^0.1.40",
+    "react-native-safe-area-context": "4.14.1",
+    "react-native-web": "^0.21.0",
+    "three": "^0.166.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.10",
+    "typescript": "^5.6.3"
+  },
+  "overrides": {
+    "three": "^0.166.1"
+  }
+}

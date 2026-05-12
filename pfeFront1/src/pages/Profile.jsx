@@ -21,6 +21,7 @@ const Profile = () => {
   }, [user?.profileAvatarIcon, user?.profileAvatarColor]);
 
   const [redeemCode, setRedeemCode] = useState('');
+  const [redeemAmount, setRedeemAmount] = useState('');
   const [redeeming, setRedeeming] = useState(false);
 
   useEffect(() => {
@@ -74,18 +75,30 @@ const Profile = () => {
 
   const redeem = async (e) => {
     e.preventDefault();
-    if (!redeemCode.trim()) return;
+    if (!redeemCode.trim()) {
+      toast.error('يرجى إدخال كود البطاقة');
+      return;
+    }
+    if (!redeemAmount.trim()) {
+      toast.error('يرجى إدخال المبلغ');
+      return;
+    }
     setRedeeming(true);
     try {
-      const { data } = await api.post('/wallet/redeem', { code: redeemCode.trim() });
+      const payload = {
+        code: redeemCode.trim(),
+        amount: parseFloat(redeemAmount.trim()),
+      };
+      const { data } = await api.post('/wallet/redeem', payload);
       if (data?.balance != null) {
         updateUser({ balance: data.balance });
       }
       setRedeemCode('');
+      setRedeemAmount('');
       toast.success(data?.message || 'تم شحن الرصيد بنجاح');
     } catch (err) {
       const m = err.response?.data;
-      toast.error(typeof m === 'string' ? m : 'الكود غير صالح أو تم استخدامه من قبل');
+      toast.error(typeof m === 'string' ? m : 'حدث خطأ أثناء شحن الرصيد');
     } finally {
       setRedeeming(false);
     }
@@ -127,30 +140,43 @@ const Profile = () => {
             onSubmit={redeem}
             className="flex-1 max-w-xl bg-amber-50 rounded-xl border border-amber-200 p-4 shadow-sm space-y-3"
           >
-            <h2 className="font-semibold text-gray-900">شحن الرصيد (كود بطاقة)</h2>
+            <h2 className="font-semibold text-gray-900">شحن الرصيد</h2>
             <p className="text-xs text-gray-600 leading-relaxed">
-              أكواد تجريبية لمرة واحدة: <span className="font-mono">4521</span> → 100،{' '}
-              <span className="font-mono">7830</span> → 200، <span className="font-mono">1299</span> → 300،{' '}
-              <span className="font-mono">5544</span> → 500، <span className="font-mono">9010</span> → 1000 د.م.
+              أدخل كود البطاقة والمبلغ المراد شحنه
             </p>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono tracking-widest"
-                placeholder="0000"
-                value={redeemCode}
-                onChange={(e) => setRedeemCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              />
-              <button
-                type="submit"
-                disabled={redeeming || redeemCode.length !== 4}
-                className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
-              >
-                {redeeming ? '…' : 'شحن الرصيد'}
-              </button>
+            <div className="space-y-2">
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">كود البطاقة *</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono tracking-widest"
+                  placeholder="000000"
+                  value={redeemCode}
+                  onChange={(e) => setRedeemCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">المبلغ *</label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                  placeholder="مثال: 100.00"
+                  value={redeemAmount}
+                  onChange={(e) => setRedeemAmount(e.target.value)}
+                />
+              </div>
             </div>
+
+            <button
+              type="submit"
+              disabled={redeeming || !redeemCode.trim() || !redeemAmount.trim()}
+              className="w-full bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
+            >
+              {redeeming ? 'جاري الشحن…' : 'شحن الرصيد'}
+            </button>
           </form>
 
           <form
@@ -220,7 +246,9 @@ const Profile = () => {
             <CardTShirt
               key={tshirt.id}
               tshirt={tshirt}
-              variant="profile"
+              variant="dashboard"
+              showLike={true}
+              showLikeCountInButton={true}
             />
           ))}
 

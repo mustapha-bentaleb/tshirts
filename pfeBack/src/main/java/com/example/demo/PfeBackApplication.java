@@ -8,7 +8,7 @@ public class PfeBackApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(PfeBackApplication.class, args);
-		System.out.println("✅ Spring Boot démarré sur http://192.168.11.114:8080");
+		System.out.println("✅ Spring Boot démarré sur http://localhost:8080");
     }
 	
 }

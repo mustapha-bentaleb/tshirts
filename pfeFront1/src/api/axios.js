@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 
 const baseURL =
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) ||
-  'http://192.168.11.114:8080/api';
+  'http://localhost:8080/api';
 
 const api = axios.create({
   baseURL,

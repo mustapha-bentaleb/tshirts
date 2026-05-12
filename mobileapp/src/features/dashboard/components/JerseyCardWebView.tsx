@@ -4,7 +4,7 @@ import WebView, { type WebViewMessageEvent } from 'react-native-webview';
 
 import type { TShirt } from '@/features/dashboard/types';
 import type { User } from '@/core/auth/types';
-import { env } from '@/core/config/env';
+import { getWebAppUrl } from '@/core/config/urls';
 
 type RendererEvent =
   | { type: 'RENDER_READY' }
@@ -62,7 +62,7 @@ function JerseyCardWebViewBase({
   height = 420,
 }: Props) {
   const uri = useMemo(() => {
-    const base = env.webRendererUrl;
+    const base = getWebAppUrl();
     return `${base}/mobile-render/tshirt`;
   }, []);
 

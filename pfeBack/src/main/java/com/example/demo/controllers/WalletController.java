@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.Map;
 
 @RestController
@@ -21,13 +22,21 @@ public class WalletController {
     private UserRepository userRepository;
 
     @PostMapping("/redeem")
-    public ResponseEntity<?> redeem(@RequestBody Map<String, String> body, Authentication authentication) {
+    public ResponseEntity<?> redeem(@RequestBody Map<String, Object> body, Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(401).body("Login required");
         }
-        String code = body != null ? body.get("code") : null;
+        String code = body != null ? (String) body.get("code") : null;
+        BigDecimal amount = null;
+        if (body != null && body.get("amount") != null) {
+            try {
+                amount = new BigDecimal(body.get("amount").toString());
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("Invalid amount format");
+            }
+        }
         try {
-            User u = walletService.redeemCode(authentication.getName(), code);
+            User u = walletService.redeemCode(authentication.getName(), code, amount);
             return ResponseEntity.ok(Map.of(
                     "balance", u.getBalance(),
                     "message", "تم شحن الرصيد"

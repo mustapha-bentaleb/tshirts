@@ -1,10 +1,10 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 
-import { env } from '@/core/config/env';
+import { resolveApiBaseUrl } from '@/core/config/urls';
 import { authStorage } from '@/core/auth/authStorage';
 
 export const apiClient = axios.create({
-  baseURL: env.apiBaseUrl,
+  baseURL: resolveApiBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },
