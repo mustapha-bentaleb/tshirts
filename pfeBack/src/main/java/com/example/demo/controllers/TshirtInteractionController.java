@@ -4,6 +4,9 @@ import com.example.demo.dto.PurchaseOfferJsonDto;
 import com.example.demo.entity.TshirtComment;
 import com.example.demo.services.PurchaseOfferService;
 import com.example.demo.services.TshirtCommentService;
+
+import jakarta.persistence.EntityNotFoundException;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -49,6 +52,21 @@ public class TshirtInteractionController {
             return ResponseEntity.ok(c);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @DeleteMapping("/comments/{commentId}")
+    public ResponseEntity<?> deleteComment(
+            @PathVariable Long commentId,
+            Authentication authentication) {
+        String username = requireUser(authentication);
+        try {
+            commentService.deleteComment(commentId, username);
+            return ResponseEntity.ok().build();
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred while deleting the comment");
         }
     }
 

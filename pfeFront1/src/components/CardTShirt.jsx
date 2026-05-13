@@ -18,6 +18,8 @@ export default function CardTShirt({
   onOffer,
   onOpen,
   showLikeCountInButton = true,
+  onDelete,
+  isDeleting = false,
 }) {
   const auth = useAuth();
   const user = auth?.user;
@@ -40,6 +42,7 @@ export default function CardTShirt({
   const [menuOpen, setMenuOpen] = useState(false);
   const [commentOpen, setCommentOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [comments, setComments] = useState([]);
   const [loadingComments, setLoadingComments] = useState(false);
   const [newComment, setNewComment] = useState('');
@@ -147,6 +150,17 @@ export default function CardTShirt({
     }
   };
 
+  const deleteComment = useCallback(async (commentId) => {
+    try {
+      await api.delete(`/tshirts/comments/${commentId}`);
+      setComments((prev) => prev.filter((c) => Number(c.id) !== Number(commentId)));
+      toast.success('تم حذف التعليق');
+    } catch (err) {
+      const m = err.response?.data;
+      toast.error(typeof m === 'string' ? m : 'حدث خطأ أثناء حذف التعليق');
+    }
+  }, []);
+
   const toggleBarter = (id) => {
     setBarterIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
@@ -232,6 +246,17 @@ export default function CardTShirt({
     setOfferOpen(true);
   };
 
+  const handleDelete = async () => {
+    if (!onDelete) return;
+    try {
+      await onDelete(tshirt.id);
+      setDeleteConfirmOpen(false);
+    } catch (err) {
+      const m = err.response?.data;
+      toast.error(typeof m === 'string' ? m : 'حدث خطأ أثناء حذف القميص');
+    }
+  };
+
   return (
     <div
       className="flex flex-col rounded-xl overflow-hidden bg-[#111] shadow-lg border-2 border-amber-400"
@@ -304,6 +329,17 @@ export default function CardTShirt({
               <span>💬</span>
               <span>تعليق</span>
             </button>
+            {isOwn && onDelete && (
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmOpen(true)}
+                disabled={isDeleting}
+                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium bg-red-600 text-white hover:bg-red-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span>{isDeleting ? '⏳' : '🗑'}</span>
+                <span>{isDeleting ? 'جاري الحذف...' : 'حذف'}</span>
+              </button>
+            )}
             {!isOwn && (
               <div className="relative" ref={menuRef}>
                 <button
@@ -372,6 +408,17 @@ export default function CardTShirt({
                       <span className="text-sm font-medium text-gray-800">
                         {c.author?.username}
                       </span>
+                      {Number(c.author?.id) === Number(user?.id) && (
+                        <div className="flex items-center gap-1 ml-auto">
+                          <button
+                            type="button"
+                            onClick={() => deleteComment(Number(c.id))}
+                            className="text-xs text-red-600 hover:text-red-800 px-2 py-1 rounded hover:bg-red-50 transition-colors"
+                          >
+                            حذف
+                          </button>
+                        </div>
+                      )}
                     </div>
                     <p className="text-sm text-gray-700 whitespace-pre-wrap">{c.content}</p>
                   </div>
@@ -481,6 +528,53 @@ export default function CardTShirt({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {deleteConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl text-right animate-in zoom-in-95 duration-200">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+                <span className="text-2xl">🗑</span>
+              </div>
+              <div>
+                <h3 className="font-semibold text-gray-900 text-lg">تأكيد الحذف</h3>
+                <p className="text-sm text-gray-500">هل أنت متأكد من حذف هذا القميص؟</p>
+              </div>
+            </div>
+            <p className="text-sm text-gray-600 mb-6 leading-relaxed">
+              سيتم حذف القميص وجميع التعليقات والإعجابات والعروض المرتبطة به بشكل نهائي. لا يمكن التراجع عن هذا الإجراء.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmOpen(false)}
+                disabled={isDeleting}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={isDeleting}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {isDeleting ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    جاري الحذف...
+                  </>
+                ) : (
+                  'نعم، احذف'
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

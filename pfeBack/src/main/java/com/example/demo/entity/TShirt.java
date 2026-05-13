@@ -1,6 +1,9 @@
 package com.example.demo.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "tshirts")
@@ -21,6 +24,21 @@ public class TShirt {
     /** Filled only in list APIs when the caller is authenticated; not persisted. */
     @Transient
     private boolean likedByCurrentUser;
+
+    // 🔗 ONE TSHIRT → MANY LIKES (Cascade delete)
+    @OneToMany(mappedBy = "tshirt", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<Like> likes = new ArrayList<>();
+
+    // 💬 ONE TSHIRT → MANY COMMENTS (Cascade delete)
+    @OneToMany(mappedBy = "tshirt", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<TshirtComment> comments = new ArrayList<>();
+
+    // 💰 ONE TSHIRT → MANY PURCHASE OFFERS (Cascade delete)
+    @OneToMany(mappedBy = "tshirt", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<PurchaseOffer> purchaseOffers = new ArrayList<>();
 
     // 🎨 COLORS
     private String mainColor;
@@ -117,4 +135,13 @@ public class TShirt {
 
     public String getLogoPosition() { return logoPosition; }
     public void setLogoPosition(String logoPosition) { this.logoPosition = logoPosition; }
+
+    public List<Like> getLikes() { return likes; }
+    public void setLikes(List<Like> likes) { this.likes = likes != null ? likes : new ArrayList<>(); }
+
+    public List<TshirtComment> getComments() { return comments; }
+    public void setComments(List<TshirtComment> comments) { this.comments = comments != null ? comments : new ArrayList<>(); }
+
+    public List<PurchaseOffer> getPurchaseOffers() { return purchaseOffers; }
+    public void setPurchaseOffers(List<PurchaseOffer> purchaseOffers) { this.purchaseOffers = purchaseOffers != null ? purchaseOffers : new ArrayList<>(); }
 }

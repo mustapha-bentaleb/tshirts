@@ -56,6 +56,12 @@ public class TShirtController {
         return t;
     }
 
+    @DeleteMapping("/{id}")
+    public void deleteTshirt(@PathVariable Long id, Authentication authentication) {
+        requireUser(authentication);
+        tShirtService.delete(id, authentication.getName());
+    }
+
     private static void requireUser(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login required");

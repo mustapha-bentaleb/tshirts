@@ -174,4 +174,19 @@ public class TShirtService {
 
         return tShirtRepository.save(tShirt);
     }
+
+    @Transactional
+    public void delete(Long tshirtId, String username) {
+        User user = userRepository.findByUsername(username)
+            .orElseThrow(() -> new EntityNotFoundException("User not found"));
+        TShirt tShirt = tShirtRepository.findById(tshirtId)
+            .orElseThrow(() -> new EntityNotFoundException("T-shirt not found"));
+
+        if (!tShirt.getOwner().getId().equals(user.getId())) {
+            throw new IllegalStateException("You can only delete your own t-shirts");
+        }
+
+        // Cascade delete will handle likes, comments, and purchase offers automatically
+        tShirtRepository.delete(tShirt);
+    }
 }

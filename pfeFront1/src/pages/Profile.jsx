@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
 import CardTShirt from '../components/CardTShirt';
 import ProfileAvatar from '../components/ProfileAvatar';
@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 const Profile = () => {
   const { user, updateUser } = useAuth();
   const [tshirts, setTshirts] = useState([]);
+  const [deletingId, setDeletingId] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const [icon, setIcon] = useState(user?.profileAvatarIcon || 'FaUserCircle');
@@ -103,6 +104,20 @@ const Profile = () => {
       setRedeeming(false);
     }
   };
+
+  const deleteTshirt = useCallback(async (tshirtId) => {
+    setDeletingId(tshirtId);
+    try {
+      await api.delete(`/tshirts/${tshirtId}`);
+      setTshirts((prev) => prev.filter((t) => t.id !== tshirtId));
+      toast.success('تم حذف القميص بنجاح');
+    } catch (err) {
+      const m = err.response?.data;
+      toast.error(typeof m === 'string' ? m : 'حدث خطأ أثناء حذف القميص');
+    } finally {
+      setDeletingId(null);
+    }
+  }, []);
 
   if (loading) {
     return (
@@ -243,13 +258,23 @@ const Profile = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
           {tshirts.map((tshirt) => (
-            <CardTShirt
+            <div
               key={tshirt.id}
-              tshirt={tshirt}
-              variant="dashboard"
-              showLike={true}
-              showLikeCountInButton={true}
-            />
+              className={`transition-all duration-300 ${
+                deletingId === tshirt.id
+                  ? 'opacity-0 scale-95 pointer-events-none'
+                  : 'opacity-100 scale-100'
+              }`}
+            >
+              <CardTShirt
+                tshirt={tshirt}
+                variant="dashboard"
+                showLike={true}
+                showLikeCountInButton={true}
+                onDelete={deleteTshirt}
+                isDeleting={deletingId === tshirt.id}
+              />
+            </div>
           ))}
 
         </div>

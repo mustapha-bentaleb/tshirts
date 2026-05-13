@@ -53,4 +53,19 @@ public class TshirtCommentService {
         c.setContent(trimmed);
         return commentRepository.save(c);
     }
+
+
+    @Transactional
+    public void deleteComment(Long commentId, String username) {
+        TshirtComment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new EntityNotFoundException("Comment not found"));
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+
+        if (!comment.getAuthor().getId().equals(user.getId())) {
+            throw new IllegalStateException("You can only delete your own comments");
+        }
+
+        commentRepository.delete(comment);
+    }
 }
