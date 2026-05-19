@@ -103,7 +103,8 @@
 <h2>⚙️ Installation</h2>
 
 <h3>1️⃣ Cloner le projet</h3>
-<pre><code>git clone https://github.com/your-username/tshirt-platform.git
+<pre><code>git clone https://github.com/mustapha-bentaleb/
+PFE-OSBT-main
 cd tshirt-platform</code></pre>
 
 <h3>2️⃣ Configurer le Backend</h3>
