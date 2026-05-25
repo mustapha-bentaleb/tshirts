@@ -1,9 +1,24 @@
-import { memo, useMemo, useCallback } from 'react';
-import { StyleSheet, View } from 'react-native';
-import WebView, { type WebViewMessageEvent } from 'react-native-webview';
+import {
+  memo,
+  useMemo,
+  useCallback,
+  useState,
+} from 'react';
+
+import {
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  Platform,
+} from 'react-native';
+
+import WebView, {
+  WebViewMessageEvent,
+} from 'react-native-webview';
 
 import type { TShirt } from '@/features/dashboard/types';
 import type { User } from '@/core/auth/types';
+
 import { getWebAppUrl } from '@/core/config/urls';
 
 type RendererEvent =
@@ -16,140 +31,192 @@ type RendererEvent =
 type Props = {
   tshirt: TShirt;
   currentUser: User | null;
-  onLike?: (tshirtId: number) => void;
-  onComment?: (tshirtId: number) => void;
-  onOffer?: (tshirtId: number) => void;
-  onOpen?: (tshirtId: number) => void;
-  height?: number;
+
+  /*
+    CONTROLE DIMENSIONS
+  */
+  cardWidth?: number | string;
+  cardHeight?: number;
+
+  onLike?: (id: number) => void;
+  onComment?: (id: number) => void;
+  onOffer?: (id: number) => void;
+  onOpen?: (id: number) => void;
 };
 
-function safeParseEvent(raw: string): RendererEvent | null {
+function safeParseEvent(raw: string) {
   try {
-    const data = JSON.parse(raw) as RendererEvent;
-    if (!data || typeof (data as any).type !== 'string') return null;
-    return data;
+    return JSON.parse(raw);
   } catch {
     return null;
   }
 }
 
-function escapeForInjectedJs(json: string) {
-  return json.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
-}
-
-function buildInjectedSetInitialData(tshirt: TShirt, currentUser: User | null) {
-  const payload = JSON.stringify({ tshirt, currentUser });
-  const safe = escapeForInjectedJs(payload);
+function buildInjectedData(
+  tshirt: TShirt,
+  currentUser: User | null
+) {
   return `
-    (function () {
-      try {
-        window.INITIAL_DATA = JSON.parse(\`${safe}\`);
-      } catch (e) {
-        window.INITIAL_DATA = null;
-      }
-      true;
-    })();
+    window.INITIAL_DATA = ${JSON.stringify({
+      tshirt,
+      currentUser,
+    })};
+
+    setTimeout(() => {
+      const height =
+        document.body.scrollHeight ||
+        document.documentElement.scrollHeight;
+
+      window.ReactNativeWebView.postMessage(
+        'HEIGHT:' + height
+      );
+    }, 500);
+
+    true;
   `;
 }
 
 function JerseyCardWebViewBase({
   tshirt,
   currentUser,
+  cardWidth = '105%',
+  cardHeight,
   onLike,
   onComment,
   onOffer,
   onOpen,
-  height = 420,
 }: Props) {
+  const { width } = useWindowDimensions();
+
+  /*
+    HAUTEUR PAR DEFAULT
+  */
+  const defaultHeight =
+    cardHeight ?? width * 1.45;
+
+  const [dynamicHeight, setDynamicHeight] =
+    useState(defaultHeight);
+
   const uri = useMemo(() => {
-    const base = getWebAppUrl();
-    return `${base}/mobile-render/tshirt`;
+    return `${getWebAppUrl()}/mobile-render/tshirt`;
   }, []);
 
-  const injectedBeforeLoad = useMemo(
-    () => buildInjectedSetInitialData(tshirt, currentUser),
-    [tshirt, currentUser]
-  );
+  const injectedJS = useMemo(() => {
+    return buildInjectedData(
+      tshirt,
+      currentUser
+    );
+  }, [tshirt, currentUser]);
 
   const onMessage = useCallback(
     (e: WebViewMessageEvent) => {
-      const raw = e.nativeEvent.data;
-      const msg = safeParseEvent(raw);
+      const data = e.nativeEvent.data;
+
+      /*
+        HAUTEUR DYNAMIQUE
+      */
+      if (data.startsWith('HEIGHT:')) {
+        const height = Number(
+          data.replace('HEIGHT:', '')
+        );
+
+        if (!isNaN(height)) {
+          setDynamicHeight(height);
+        }
+
+        return;
+      }
+
+      const msg =
+        safeParseEvent(data) as RendererEvent;
+
       if (!msg) return;
 
-      if (msg.type === 'RENDER_READY') return;
+      switch (msg.type) {
+        case 'like':
+          onLike?.(msg.tshirtId);
+          break;
 
-      if (msg.type === 'like') onLike?.(msg.tshirtId);
-      if (msg.type === 'comment') onComment?.(msg.tshirtId);
-      if (msg.type === 'offer') onOffer?.(msg.tshirtId);
-      if (msg.type === 'open') onOpen?.(msg.tshirtId);
+        case 'comment':
+          onComment?.(msg.tshirtId);
+          break;
+
+        case 'offer':
+          onOffer?.(msg.tshirtId);
+          break;
+
+        case 'open':
+          onOpen?.(msg.tshirtId);
+          break;
+      }
     },
     [onLike, onComment, onOffer, onOpen]
   );
 
   return (
-    <View style={[styles.container, { height }]}>
-      <WebView
-        source={{ uri }}
-        onMessage={onMessage}
-        injectedJavaScriptBeforeContentLoaded={injectedBeforeLoad}
-        injectedJavaScript={injectedBeforeLoad}
-        onError={(e) => {
-          try {
-            console.log('[JerseyCardWebView] onError', e.nativeEvent);
-          } catch {
-            // ignore
+    <View style={styles.wrapper}>
+      <View
+        style={[
+          styles.container,
+          {
+            width: cardWidth,
+            height: dynamicHeight,
+          },
+        ]}
+      >
+        <WebView
+          source={{ uri }}
+          onMessage={onMessage}
+          injectedJavaScript={injectedJS}
+          injectedJavaScriptBeforeContentLoaded={
+            injectedJS
           }
-        }}
-        onHttpError={(e) => {
-          try {
-            console.log('[JerseyCardWebView] onHttpError', e.nativeEvent);
-          } catch {
-            // ignore
-          }
-        }}
-        onLoadEnd={() => {
-          console.log('[JerseyCardWebView] onLoadEnd', { uri });
-        }}
-        javaScriptEnabled
-        domStorageEnabled
-        originWhitelist={['*']}
-        allowsInlineMediaPlayback
-        allowsBackForwardNavigationGestures={false}
-        setSupportMultipleWindows={false}
-        scrollEnabled={false}
-        bounces={false}
-        overScrollMode="never"
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        style={styles.web}
-        androidLayerType="hardware"
-        mixedContentMode="always"
-      />
+          javaScriptEnabled
+          domStorageEnabled
+          cacheEnabled
+          scrollEnabled={false}
+          originWhitelist={['*']}
+          mixedContentMode="always"
+          androidLayerType="hardware"
+          automaticallyAdjustContentInsets
+          style={styles.webview}
+        />
+      </View>
     </View>
   );
 }
 
 export const JerseyCardWebView = memo(
-  JerseyCardWebViewBase,
-  (prev, next) =>
-    prev.tshirt.id === next.tshirt.id &&
-    prev.tshirt.likesCount === next.tshirt.likesCount &&
-    prev.tshirt.likedByCurrentUser === next.tshirt.likedByCurrentUser &&
-    prev.currentUser?.id === next.currentUser?.id &&
-    prev.height === next.height
+  JerseyCardWebViewBase
 );
 
 const styles = StyleSheet.create({
+  wrapper: {
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+
   container: {
-    width: '100%',
-    borderRadius: 16,
+    borderRadius: 20,
     overflow: 'hidden',
     backgroundColor: '#0F172A',
-    borderWidth: 1,
-    borderColor: '#18243B',
+
+    ...(Platform.OS === 'android'
+      ? {
+          elevation: 5,
+        }
+      : {
+          shadowColor: '#000',
+          shadowOpacity: 0.25,
+          shadowRadius: 10,
+          shadowOffset: {
+            width: 0,
+            height: 5,
+          },
+        }),
   },
-  web: {
+
+  webview: {
     flex: 1,
     backgroundColor: 'transparent',
   },

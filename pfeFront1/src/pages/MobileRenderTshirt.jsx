@@ -80,7 +80,7 @@ export default function MobileRenderTshirt() {
           height: '100%',
           display: 'grid',
           placeItems: 'center',
-          background: '#0b1220',
+          background: '#000000',
           color: '#94a3b8',
           fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
         }}
@@ -97,7 +97,7 @@ export default function MobileRenderTshirt() {
       style={{
         width: '100%',
         height: '100%',
-        background: '#0b1220',
+        background: '#000000',
         padding: 0,
         margin: 0,
         overflow: 'hidden',

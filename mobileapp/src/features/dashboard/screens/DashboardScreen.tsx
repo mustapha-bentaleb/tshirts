@@ -4,9 +4,10 @@ import { ActivityIndicator, Button, Text } from 'react-native-paper';
 
 import { Screen } from '@/core/ui/Screen';
 import { SectionTitle } from '@/core/ui/SectionTitle';
+import { useAuth } from '@/core/auth/AuthContext';
 import { useTshirts } from '@/features/dashboard/hooks/useTshirts';
 import type { TShirt } from '@/features/dashboard/types';
-import { TShirtPlaceholderCard } from '@/features/dashboard/components/TShirtPlaceholderCard';
+import { JerseyCardWebView } from '@/features/dashboard/components/JerseyCardWebView';
 
 const keyExtractor = (item: TShirt) => String(item.id);
 
@@ -15,18 +16,15 @@ const ItemSeparator = memo(function ItemSeparator() {
 });
 
 export default function DashboardScreen() {
+  const { user } = useAuth();
   const { data, loading, refreshing, error, refetch, refresh } = useTshirts();
 
-  const renderItem = useCallback(({ item }: { item: TShirt }) => {
-    return (
-      <TShirtPlaceholderCard
-        item={item}
-        onLike={() => {}}
-        onComment={() => {}}
-        onOffer={() => {}}
-      />
-    );
-  }, []);
+  const renderItem = useCallback(
+    ({ item }: { item: TShirt }) => {
+      return <JerseyCardWebView tshirt={item} currentUser={user} />;
+    },
+    [user]
+  );
 
   if (loading) {
     return (

@@ -1,144 +1,263 @@
 import { memo, useMemo } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, Text } from 'react-native-paper';
+
+import {
+  Platform,
+  StyleSheet,
+  View,
+} from 'react-native';
+
+import {
+  Button,
+  Card,
+  Chip,
+  Text,
+} from 'react-native-paper';
 
 import type { TShirt } from '@/features/dashboard/types';
 
-function ColorDot({ color }: { color: string }) {
-  return <View style={[styles.dot, { backgroundColor: color }]} />;
+function ColorDot({
+  color,
+}: {
+  color: string;
+}) {
+  return (
+    <View
+      style={[
+        styles.colorDot,
+        {
+          backgroundColor: color,
+        },
+      ]}
+    />
+  );
 }
 
 type Props = {
   item: TShirt;
+
+  /*
+    CONTROLE DIMENSIONS
+  */
+  cardWidth?: number | string;
+  cardHeight?: number;
+
   onLike?: (id: number) => void;
   onComment?: (id: number) => void;
   onOffer?: (id: number) => void;
 };
 
-function TShirtPlaceholderCardBase({ item, onLike, onComment, onOffer }: Props) {
-  const ownerUsername = item.owner?.username ?? 'Unknown';
+function TShirtPlaceholderCardBase({
+  item,
+  cardWidth = '95%',
+  cardHeight,
+  onLike,
+  onComment,
+  onOffer,
+}: Props) {
+  const ownerUsername =
+    item.owner?.username ?? 'unknown';
 
   const colors = useMemo(() => {
-    const entries = [
-      { slot: 'main', value: item.mainColor },
-      { slot: 'second', value: item.secondColor },
-      { slot: 'collar', value: item.collarColor },
-      { slot: 'inside', value: item.insideColor },
-    ]
-      .map((x, index) => ({ id: `${x.slot}-${index}`, value: x.value }))
-      .filter(
-        (x): x is { id: string; value: string } =>
-          typeof x.value === 'string' && x.value.trim().length > 0
-      )
-      .slice(0, 4);
-    return entries;
-  }, [item.mainColor, item.secondColor, item.collarColor, item.insideColor]);
+    return [
+      item.mainColor,
+      item.secondColor,
+      item.collarColor,
+      item.insideColor,
+    ].filter(Boolean);
+  }, [
+    item.mainColor,
+    item.secondColor,
+    item.collarColor,
+    item.insideColor,
+  ]);
 
   return (
-    <Card style={styles.card} mode="elevated">
-      <Card.Content>
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text variant="titleMedium" numberOfLines={1}>
-              {item.sponsor ?? 'No sponsor'}
+    <View style={styles.wrapper}>
+      <Card
+        style={[
+          styles.card,
+          {
+            width: cardWidth,
+            minHeight: cardHeight,
+          },
+        ]}
+      >
+        <Card.Content style={styles.content}>
+          <View style={styles.header}>
+            <View style={{ flex: 1 }}>
+              <Text
+                variant="titleMedium"
+                numberOfLines={1}
+              >
+                {item.sponsor ||
+                  'No Sponsor'}
+              </Text>
+
+              <Text
+                variant="bodySmall"
+                style={styles.username}
+              >
+                @{ownerUsername}
+              </Text>
+            </View>
+
+            <Chip
+              icon={
+                item.likedByCurrentUser
+                  ? 'heart'
+                  : 'heart-outline'
+              }
+            >
+              {item.likesCount}
+            </Chip>
+          </View>
+
+          <View style={styles.meta}>
+            <Text style={styles.metaText}>
+              Pattern:{' '}
+              {item.pattern || '—'}
             </Text>
-            <Text variant="bodySmall" style={styles.muted} numberOfLines={1}>
-              by {ownerUsername}
+
+            <Text style={styles.metaText}>
+              Sponsor:{' '}
+              {item.sponsor || '—'}
             </Text>
           </View>
 
-          <Chip icon={item.likedByCurrentUser ? 'heart' : 'heart-outline'}>
-            {item.likesCount}
-          </Chip>
-        </View>
-
-        <View style={styles.metaRow}>
-          <Text variant="bodySmall" style={styles.muted}>
-            Pattern: {item.pattern ?? '—'}
-          </Text>
-          <Text variant="bodySmall" style={styles.muted}>
-            Sponsor: {item.sponsor ?? '—'}
-          </Text>
-        </View>
-
-        <View style={styles.colorsRow}>
-          <Text variant="labelSmall" style={[styles.muted, { marginRight: 8 }]}>
-            Colors
-          </Text>
-          {colors.length === 0 ? (
-            <Text variant="bodySmall" style={styles.muted}>
-              —
+          <View style={styles.colorsContainer}>
+            <Text style={styles.colorsLabel}>
+              Colors
             </Text>
-          ) : (
-            <View style={styles.dotsRow}>
-              {colors.map((c) => (
-                <ColorDot key={c.id} color={c.value} />
-              ))}
-            </View>
-          )}
-        </View>
-      </Card.Content>
 
-      <Card.Actions style={styles.actions}>
-        <Button icon="heart-outline" onPress={() => onLike?.(item.id)}>
-          Like
-        </Button>
-        <Button icon="comment-outline" onPress={() => onComment?.(item.id)}>
-          Comment
-        </Button>
-        <Button icon="hand-coin-outline" onPress={() => onOffer?.(item.id)}>
-          Offer
-        </Button>
-      </Card.Actions>
-    </Card>
+            <View style={styles.colorsRow}>
+              {colors.map(
+                (color, index) => (
+                  <ColorDot
+                    key={index}
+                    color={color as string}
+                  />
+                )
+              )}
+            </View>
+          </View>
+        </Card.Content>
+
+        <Card.Actions style={styles.actions}>
+          <Button
+            compact
+            icon="heart-outline"
+            onPress={() =>
+              onLike?.(item.id)
+            }
+          >
+            Like
+          </Button>
+
+          <Button
+            compact
+            icon="comment-outline"
+            onPress={() =>
+              onComment?.(item.id)
+            }
+          >
+            Comment
+          </Button>
+
+          <Button
+            compact
+            icon="cash"
+            onPress={() =>
+              onOffer?.(item.id)
+            }
+          >
+            Offer
+          </Button>
+        </Card.Actions>
+      </Card>
+    </View>
   );
 }
 
-export const TShirtPlaceholderCard = memo(TShirtPlaceholderCardBase);
+export const TShirtPlaceholderCard = memo(
+  TShirtPlaceholderCardBase
+);
 
 const styles = StyleSheet.create({
-  card: {
-    marginBottom: 12,
-    borderRadius: 16,
-    backgroundColor: '#0F172A',
-    ...(Platform.OS === 'web'
-      ? ({ boxShadow: '0px 10px 30px rgba(0,0,0,0.35)' } as any)
-      : { elevation: 3 }),
+  wrapper: {
+    alignItems: 'center',
+    marginBottom: 20,
   },
-  headerRow: {
+
+  card: {
+    borderRadius: 20,
+    backgroundColor: '#fdfdfd',
+
+    ...(Platform.OS === 'android'
+      ? {
+          elevation: 4,
+        }
+      : {
+          shadowColor: '#000',
+          shadowOpacity: 0.25,
+          shadowRadius: 10,
+          shadowOffset: {
+            width: 0,
+            height: 5,
+          },
+        }),
+  },
+
+  content: {
+    paddingVertical: 14,
+  },
+
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginBottom: 8,
+    marginBottom: 12,
   },
-  metaRow: {
+
+  username: {
+    color: '#94A3B8',
+    marginTop: 2,
+  },
+
+  meta: {
+    marginBottom: 14,
+    gap: 4,
+  },
+
+  metaText: {
+    color: '#CBD5E1',
+    fontSize: 13,
+  },
+
+  colorsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 6,
-    marginBottom: 10,
+    alignItems: 'center',
   },
+
+  colorsLabel: {
+    color: '#94A3B8',
+    marginRight: 10,
+    fontSize: 13,
+  },
+
   colorsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    gap: 10,
   },
-  dotsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
-  },
-  dot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+
+  colorDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     borderWidth: 1,
-    borderColor: '#26324D',
+    borderColor: '#334155',
   },
+
   actions: {
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
+    justifyContent: 'space-around',
     paddingBottom: 8,
-  },
-  muted: {
-    color: '#94A3B8',
   },
 });
